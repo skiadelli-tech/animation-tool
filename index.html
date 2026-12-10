@@ -621,8 +621,15 @@ function deleteSelected() {
   else FC.remove(o);
   FC.renderAll(); savePanel();
 }
-function doFlipH()    { const o=getActive(); if(!o)return; o.set('flipX',!o.flipX); FC.renderAll(); savePanel(); }
-function doFlipV()    { const o=getActive(); if(!o)return; o.set('flipY',!o.flipY); FC.renderAll(); savePanel(); }
+function doFlipH()    { const o=getActive(); if(!o)return; o.set('flipX',!o.flipX); keepBubbleTextReadable(o); FC.renderAll(); savePanel(); }
+function doFlipV()    { const o=getActive(); if(!o)return; o.set('flipY',!o.flipY); keepBubbleTextReadable(o); FC.renderAll(); savePanel(); }
+// Σε ένα καθρεφτισμένο συννεφάκι γυρίζει μόνο το σχήμα (η "ουρά" δείχνει αλλού): τα γράμματα ξαναγυρίζουν, για να διαβάζονται
+function keepBubbleTextReadable(o) {
+  if (!o || o.type !== 'group') return;
+  const tb = o.getObjects().find(x => x.type === 'textbox'); if (!tb) return;
+  tb.set({ flipX: !!o.flipX, flipY: !!o.flipY });
+  o.dirty = true;
+}
 function doLayerUp()  { const o=getActive(); if(!o)return; FC.bringForward(o,true);  FC.renderAll(); savePanel(); }
 function doLayerDown(){ const o=getActive(); if(!o)return; FC.sendBackwards(o,true); FC.renderAll(); savePanel(); }
 function doToFront()  { const o=getActive(); if(!o)return; FC.bringToFront(o); FC.renderAll(); savePanel(); }
@@ -781,8 +788,9 @@ function placeBubble() {
   const Wb=200, Hb=75, objs=[], font='"Comic Sans MS","Comic Neue",sans-serif';
   if (bubbleType === 'speech') {
     objs.push(new fabric.Rect({ left:0, top:0, width:Wb, height:Hb, rx:16, ry:16, fill:'#fff', stroke:'#333', strokeWidth:3 }));
-    objs.push(new fabric.Path(`M 80 ${Hb} L 100 ${Hb+32} L 120 ${Hb} Z`, { fill:'#fff', stroke:'#333', strokeWidth:3 }));
-    objs.push(new fabric.Rect({ left:82, top:Hb-3, width:36, height:6, fill:'#fff' }));     // κρύβει τη γραμμή ανάμεσα σε συννεφάκι και ουρά
+    // Η ουρά είναι λίγο αριστερά: με το «Καθρέφτισμα» πάει δεξιά, για να δείχνει τον χαρακτήρα που μιλάει
+    objs.push(new fabric.Path(`M 45 ${Hb} L 38 ${Hb+34} L 85 ${Hb} Z`, { fill:'#fff', stroke:'#333', strokeWidth:3 }));
+    objs.push(new fabric.Rect({ left:48, top:Hb-3, width:32, height:6, fill:'#fff' }));     // κρύβει τη γραμμή ανάμεσα σε συννεφάκι και ουρά
     objs.push(new fabric.Textbox(txt, { left:10, top:10, width:Wb-20, fontSize:15, fontFamily:font, fontWeight:'bold', fill:'#000', textAlign:'center' }));
   } else if (bubbleType === 'think') {
     objs.push(new fabric.Ellipse({ left:0, top:0, rx:Wb/2, ry:Hb/2+4, fill:'#fff', stroke:'#333', strokeWidth:3 }));
@@ -798,6 +806,7 @@ function placeBubble() {
     // Το διορθωμένο συννεφάκι μπαίνει ακριβώς εκεί που ήταν το παλιό, με το ίδιο μέγεθος και την ίδια κλίση
     const c = old.getCenterPoint(), idx = FC.getObjects().indexOf(old);
     g.set({ left:c.x, top:c.y, scaleX:old.scaleX, scaleY:old.scaleY, angle:old.angle, flipX:old.flipX, flipY:old.flipY });
+    keepBubbleTextReadable(g);
     FC.remove(old); FC.insertAt(g, idx); g.setCoords();
     FC.setActiveObject(g); FC.renderAll(); savePanel();
     return;
